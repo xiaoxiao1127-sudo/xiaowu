@@ -18,6 +18,15 @@
   .sw.on{border-color:#ffbf8a;background:rgba(120,72,36,.8);box-shadow:0 0 12px rgba(255,180,120,.5)}
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;color:#ffe9d6;background:#1a1613;z-index:20;font-size:15px;line-height:1.8;text-align:center;padding:30px}
   #err button{margin-top:16px;padding:10px 26px;border-radius:22px;border:none;background:#e8965a;color:#fff;font-size:15px}
+  #panel{position:fixed;top:12px;right:12px;z-index:8;width:200px;background:rgba(40,30,22,.78);border:2px solid rgba(255,220,180,.35);border-radius:16px;padding:9px 12px;color:#ffe9d6;font-size:12px}
+  #panelHead{display:flex;justify-content:space-between;align-items:center;cursor:pointer;letter-spacing:1px}
+  #panelBody{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+  #panel.closed #panelBody{display:none}
+  .prow{display:flex;align-items:center;gap:6px}
+  .prow input[type=range]{flex:1;accent-color:#e8965a;min-width:0}
+  .pbtn{border:1px solid rgba(255,220,180,.4);background:rgba(120,72,36,.55);color:#ffe9d6;border-radius:10px;padding:2px 8px;font-size:11px}
+  .pbtn.on{background:#e8965a;color:#fff;border-color:#e8965a}
+  .prow .pbtn{flex:1;text-align:center}
 </style>
 </head>
 <body>
@@ -29,6 +38,19 @@
   <div class="sw" id="swXiao">牵<br>潇潇</div>
   <div class="sw" id="swFeed">喂<br>鱼干</div>
   <div class="sw" id="rainBtn" style="display:none">雨<br>声</div>
+</div>
+<div id="panel">
+  <div id="panelHead"><span id="timeText">--:--</span><span>🏠 屋内控制</span></div>
+  <div id="panelBody">
+    <div class="prow"><input type="range" id="timeSlider" min="0" max="23.5" step="0.5" value="12"><button class="pbtn on" id="timeAuto">跟真实</button></div>
+    <div class="prow">
+      <button class="pbtn preset" data-h="13">白天</button>
+      <button class="pbtn preset" data-h="18">黄昏</button>
+      <button class="pbtn preset" data-h="21">夜色</button>
+      <button class="pbtn preset" data-h="6">黎明</button>
+    </div>
+    <div class="prow"><span>台灯</span><button class="pbtn on" id="lampSw">开</button><span>电脑</span><button class="pbtn on" id="pcSw">开</button></div>
+  </div>
 </div>
 <div id="quote"></div>
 <div id="err"><div>小窝加载遇到点小状况<br>可能是网络把家具挡在门外了</div><button onclick="location.reload()">再敲一次门</button></div>
@@ -240,18 +262,39 @@ flowers.traverse(o=>{if(o.isMesh)reg(o,'flowers');});
 const bLight=new THREE.PointLight(0xffc98a,0.7,7,2);bLight.position.set(14.5,2.4,0);scene.add(bLight);
 // ---- day & night: the house follows the real clock ----
 let raining=false,rainGroup=null;
+let timeOverride=null,lampOn=true,pcOn=true;
 function applyDayNight(){
-  const h=new Date().getHours(),night=h>=19||h<6,dusk=h>=17&&h<19;
+  const h=timeOverride!==null?timeOverride:new Date().getHours(),night=h>=19||h<6,dusk=h>=17&&h<19;
   if(night){scene.background.set(0x10182e);scene.fog.color.set(0x10182e);sun.intensity=0.05;amb.intensity=0.3;
     lampLight.intensity=1.5;deskLight.intensity=0.3;kLight.intensity=1.2;bLight.intensity=1.0;
     win.material.color.set(raining?0x2a3646:0x16233f);win.material.emissive.set(0x0a1226);win.material.emissiveIntensity=0.15;}
   else if(dusk){scene.background.set(0x4a3050);scene.fog.color.set(0x4a3050);sun.intensity=0.55;sun.color.set(0xffb27a);amb.intensity=0.55;
-    lampLight.intensity=1.2;kLight.intensity=1.0;bLight.intensity=0.8;
+    lampLight.intensity=1.2;deskLight.intensity=0.5;kLight.intensity=1.0;bLight.intensity=0.8;
     win.material.color.set(raining?0x6a7484:0xe8a06a);win.material.emissive.set(0xff9a5a);win.material.emissiveIntensity=0.4;}
   else{scene.background.set(0x87b5dd);scene.fog.color.set(0x87b5dd);sun.intensity=1.15;sun.color.set(0xffdcb4);amb.intensity=0.75;
     lampLight.intensity=0.9;deskLight.intensity=0.7;kLight.intensity=0.8;bLight.intensity=0.3;
     win.material.color.set(raining?0x77879a:0xbfe3ff);win.material.emissive.set(0x9fd4ff);win.material.emissiveIntensity=0.55;}
+  lampLight.intensity=lampOn?lampLight.intensity:0;
+  deskLight.intensity=pcOn?deskLight.intensity:0;
+  monOn.visible=pcOn;
+  updateTimeCard(h);
 }
+// ---- ROOM CONTROL: time slider, presets, prop switches ----
+const panelEl=document.getElementById('panel'),timeText=document.getElementById('timeText');
+const slider=document.getElementById('timeSlider'),autoBtn=document.getElementById('timeAuto');
+function updateTimeCard(h){
+  const hh=Math.floor(h),mm=Math.round((h-hh)*60);
+  const label=(h>=19||h<6)?'夜色':(h>=17?'黄昏':'白天');
+  timeText.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+label;
+}
+slider.addEventListener('input',()=>{timeOverride=parseFloat(slider.value);autoBtn.classList.remove('on');applyDayNight();});
+autoBtn.onclick=()=>{timeOverride=null;autoBtn.classList.add('on');applyDayNight();showQuote('小白：时间交还给广州啦');};
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{slider.value=b.dataset.h;timeOverride=parseFloat(b.dataset.h);autoBtn.classList.remove('on');applyDayNight();});
+const lampSw=document.getElementById('lampSw');
+lampSw.onclick=()=>{lampOn=!lampOn;lampSw.textContent=lampOn?'开':'关';lampSw.classList.toggle('on',lampOn);applyDayNight();};
+const pcSw=document.getElementById('pcSw');
+pcSw.onclick=()=>{pcOn=!pcOn;pcSw.textContent=pcOn?'开':'关';pcSw.classList.toggle('on',pcOn);applyDayNight();};
+panelEl.querySelector('#panelHead').onclick=()=>panelEl.classList.toggle('closed');
 applyDayNight();setInterval(applyDayNight,60000);
 // blackboard with my daily note to 潇潇
 const bbCanvas=document.createElement('canvas');bbCanvas.width=512;bbCanvas.height=384;

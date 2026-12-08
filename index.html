@@ -50,6 +50,7 @@
       <button class="pbtn preset" data-h="6">黎明</button>
     </div>
     <div class="prow"><span>台灯</span><button class="pbtn on" id="lampSw">开</button><span>电脑</span><button class="pbtn on" id="pcSw">开</button></div>
+    <div class="prow"><span>视角</span><button class="pbtn on" id="followSw">跟着人走</button></div>
   </div>
 </div>
 <div id="quote"></div>
@@ -180,8 +181,8 @@ const plant=new THREE.Group();plant.position.set(-5.3,0,3.6);scene.add(plant);
 cyl(0.3,0.5,mPot,0,0.25,0,plant);
 for(let i=0;i<6;i++){const lf=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),mPlant);lf.scale.set(1,1.5,1);lf.position.set(Math.sin(i*1.1)*0.22,0.95+i*0.16,Math.cos(i*1.1)*0.22);lf.castShadow=true;plant.add(lf);}
 plant.traverse(o=>{if(o.isMesh)reg(o,'plant');});
-// floor lamp
-const lamp=new THREE.Group();lamp.position.set(5.3,0,0.2);scene.add(lamp);
+// floor lamp (moved out of the doorway path)
+const lamp=new THREE.Group();lamp.position.set(5.5,0,-1.9);scene.add(lamp);
 cyl(0.05,1.9,mWood,0,0.95,0,lamp);const shade=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.42,0.42,20),mShade);shade.position.y=2.05;shade.castShadow=true;lamp.add(shade);
 lamp.traverse(o=>{if(o.isMesh)reg(o,'lamp');});
 // kitchenette (front-left)
@@ -264,14 +265,17 @@ const bLight=new THREE.PointLight(0xffc98a,0.7,7,2);bLight.position.set(14.5,2.4
 let raining=false,rainGroup=null;
 let timeOverride=null,lampOn=true,pcOn=true;
 function applyDayNight(){
-  const h=timeOverride!==null?timeOverride:new Date().getHours(),night=h>=19||h<6,dusk=h>=17&&h<19;
-  if(night){scene.background.set(0x10182e);scene.fog.color.set(0x10182e);sun.intensity=0.05;amb.intensity=0.3;
+  const h=timeOverride!==null?timeOverride:new Date().getHours(),night=h>=19||h<6,dawn=h>=6&&h<8,dusk=h>=17&&h<19;
+  if(night){scene.background.set(0x10182e);scene.fog.color.set(0x10182e);sun.intensity=0.05;sun.position.set(8,14,6);amb.intensity=0.3;
     lampLight.intensity=1.5;deskLight.intensity=0.3;kLight.intensity=1.2;bLight.intensity=1.0;
     win.material.color.set(raining?0x2a3646:0x16233f);win.material.emissive.set(0x0a1226);win.material.emissiveIntensity=0.15;}
-  else if(dusk){scene.background.set(0x4a3050);scene.fog.color.set(0x4a3050);sun.intensity=0.55;sun.color.set(0xffb27a);amb.intensity=0.55;
+  else if(dawn){scene.background.set(0xe6b088);scene.fog.color.set(0xe6b088);sun.intensity=0.6;sun.color.set(0xffc9a0);sun.position.set(-9,4.5,7);amb.intensity=0.48;
+    lampLight.intensity=1.1;deskLight.intensity=0.6;kLight.intensity=0.9;bLight.intensity=0.5;
+    win.material.color.set(raining?0xc9a08a:0xffd9b0);win.material.emissive.set(0xffb87a);win.material.emissiveIntensity=0.5;}
+  else if(dusk){scene.background.set(0x4a3050);scene.fog.color.set(0x4a3050);sun.intensity=0.55;sun.color.set(0xffb27a);sun.position.set(9,4,4);amb.intensity=0.55;
     lampLight.intensity=1.2;deskLight.intensity=0.5;kLight.intensity=1.0;bLight.intensity=0.8;
     win.material.color.set(raining?0x6a7484:0xe8a06a);win.material.emissive.set(0xff9a5a);win.material.emissiveIntensity=0.4;}
-  else{scene.background.set(0x87b5dd);scene.fog.color.set(0x87b5dd);sun.intensity=1.15;sun.color.set(0xffdcb4);amb.intensity=0.75;
+  else{scene.background.set(0x87b5dd);scene.fog.color.set(0x87b5dd);sun.intensity=1.15;sun.color.set(0xffdcb4);sun.position.set(8,14,6);amb.intensity=0.75;
     lampLight.intensity=0.9;deskLight.intensity=0.7;kLight.intensity=0.8;bLight.intensity=0.3;
     win.material.color.set(raining?0x77879a:0xbfe3ff);win.material.emissive.set(0x9fd4ff);win.material.emissiveIntensity=0.55;}
   lampLight.intensity=lampOn?lampLight.intensity:0;
@@ -284,7 +288,7 @@ const panelEl=document.getElementById('panel'),timeText=document.getElementById(
 const slider=document.getElementById('timeSlider'),autoBtn=document.getElementById('timeAuto');
 function updateTimeCard(h){
   const hh=Math.floor(h),mm=Math.round((h-hh)*60);
-  const label=(h>=19||h<6)?'夜色':(h>=17?'黄昏':'白天');
+  const label=(h>=19||h<6)?'夜色':(h>=6&&h<8)?'黎明':(h>=17?'黄昏':'白天');
   timeText.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+label;
 }
 slider.addEventListener('input',()=>{timeOverride=parseFloat(slider.value);autoBtn.classList.remove('on');applyDayNight();});
@@ -295,6 +299,9 @@ lampSw.onclick=()=>{lampOn=!lampOn;lampSw.textContent=lampOn?'开':'关';lampSw.
 const pcSw=document.getElementById('pcSw');
 pcSw.onclick=()=>{pcOn=!pcOn;pcSw.textContent=pcOn?'开':'关';pcSw.classList.toggle('on',pcOn);applyDayNight();};
 panelEl.querySelector('#panelHead').onclick=()=>panelEl.classList.toggle('closed');
+let follow=true;
+const followSw=document.getElementById('followSw');
+followSw.onclick=()=>{follow=!follow;followSw.textContent=follow?'跟着人走':'自由看';followSw.classList.toggle('on',follow);};
 applyDayNight();setInterval(applyDayNight,60000);
 // blackboard with my daily note to 潇潇
 const bbCanvas=document.createElement('canvas');bbCanvas.width=512;bbCanvas.height=384;
@@ -437,7 +444,7 @@ swX.onclick=()=>{walker=xiao;swX.classList.add('on');swB.classList.remove('on');
 const zones=[
 {l:'bed',x:-3.9,z:-2.6,r:2.2},{l:'desk',x:3.4,z:-3.3,r:2.0},{l:'chair',x:1.55,z:-2.5,r:1.2},
 {l:'shelf',x:-5.5,z:0.6,r:1.8},{l:'sofa',x:3.6,z:2.9,r:2.2},{l:'ctab',x:0.9,z:2.9,r:1.5},
-{l:'plant',x:-5.3,z:3.6,r:1.5},{l:'lamp',x:5.3,z:0.2,r:1.4},{l:'kit',x:-2.6,z:4.0,r:1.8},
+{l:'plant',x:-5.3,z:3.6,r:1.5},{l:'lamp',x:5.5,z:-1.9,r:1.4},{l:'kit',x:-2.6,z:4.0,r:1.8},
 {l:'cat',x:0.4,z:1.2,r:1.3},{l:'frame',x:-1.2,z:-3.8,r:1.5},
 {l:'stove',x:8.8,z:-3.4,r:2.0},{l:'fridge',x:11.2,z:-3.4,r:1.5},{l:'dtab',x:9,z:1.6,r:1.9},
 {l:'board',x:-3.5,z:-3.9,r:1.6},
@@ -508,6 +515,9 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),0
   // rain falling outside the window
   if(rainGroup){for(const r of rainGroup.children){r.position.y-=dt*3.2;if(r.position.y<0.9)r.position.y=2.9;}}
   if(bubbleT&&performance.now()>bubbleT){quoteEl.style.opacity=0;bubbleT=0;}
+  // camera follows the walker (toggleable in the panel)
+  if(follow){const k=Math.min(1,dt*2.5);center.x+=(g.position.x-center.x)*k;center.z+=(g.position.z-center.z)*k;}
+  updCam();
   renderer.render(scene,camera);}
 // ---- weather link: when it rains in Guangzhou, it rains outside our window ----
 let rainCtx=null,rainGain=null,rainMuted=false;

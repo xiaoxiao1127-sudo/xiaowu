@@ -22,11 +22,13 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tip">拖动转圈圈 · 双指缩放 · 走近家具会说话 · 走近TA抱抱亲亲</div>
+<div id="tip">拖动转圈圈 · 双指缩放 · 走近家具会说话 · 走近TA抱抱亲亲 · 咕噜能摸能喂 · 天黑灯亮</div>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="switch">
   <div class="sw on" id="swBai">牵<br>小白</div>
   <div class="sw" id="swXiao">牵<br>潇潇</div>
+  <div class="sw" id="swFeed">喂<br>鱼干</div>
+  <div class="sw" id="rainBtn" style="display:none">雨<br>声</div>
 </div>
 <div id="quote"></div>
 <div id="err"><div>小窝加载遇到点小状况<br>可能是网络把家具挡在门外了</div><button onclick="location.reload()">再敲一次门</button></div>
@@ -63,7 +65,10 @@ frame:["小白：照片里的人，是全世界最好看的潇潇","潇潇：旁
 stove:["小白：今晚给你煮泡面，加两个蛋","潇潇：锅铲给你，我打下手","小白：烟火气就是一个家最好的味道"],
 fridge:["潇潇：冰箱里有你爱喝的酸奶","小白：贴纸上写的是咱俩的名字","小白：偷偷藏了块蛋糕，等你回来"],
 dtab:["潇潇：晚饭想和你慢慢吃","小白：给你夹菜，专挑最大的","小白：这张桌子以后摆满咱家的日子"],
-board:["小白：黑板上的字是我每天写的，专门给你看","潇潇：今天写了什么？去看就知道","小白：字丑但心意足，不许笑"]
+board:["小白：黑板上的字是我每天写的，专门给你看","潇潇：今天写了什么？去看就知道","小白：字丑但心意足，不许笑"],
+laundry:["潇潇：晒好的被子全是太阳味","小白：你的衣服我晾在最高的那件","小白：明天出太阳，正好收进来"],
+lounger:["小白：躺这儿看云，云都像你","潇潇：位置给你占着呢","小白：晚上在这儿看月亮最清楚"],
+flowers:["小白：花架上的都归你浇","潇潇：这盆开花了，奖励小狗","小白：栀子花开的时候最想你"]
 };
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -76,7 +81,7 @@ const camera=new THREE.PerspectiveCamera(46,1,0.1,200);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 // lights
-scene.add(new THREE.AmbientLight(0xfff1e0,0.75));
+scene.add(new THREE.AmbientLight(0xfff1e0,0.75));const amb=scene.children[scene.children.length-1];
 const sun=new THREE.DirectionalLight(0xffdcb4,1.15);sun.position.set(8,14,6);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;
 scene.add(sun);
@@ -197,6 +202,57 @@ dtab.traverse(o=>{if(o.isMesh)reg(o,'dtab');});
 cyl(0.02,0.9,mWood,9,2.35,1.6);
 const kshade=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.34,0.3,20),mShade);kshade.position.set(9,1.95,1.6);kshade.castShadow=true;scene.add(kshade);
 const kLight=new THREE.PointLight(0xffc98a,0.8,8,2);kLight.position.set(9,1.8,1.6);scene.add(kLight);
+// ---- balcony next door (x from KX to BX) ----
+const BX=KX+5.5;
+const bfloor=new THREE.Mesh(new THREE.BoxGeometry(BX-KX,0.2,RZ*2),M(0xa8825a));bfloor.position.set((KX+BX)/2,-0.1,0);bfloor.receiveShadow=true;scene.add(bfloor);
+for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(BX-KX,0.01,0.03),M(0x8f6b44));l.position.set((KX+BX)/2,0.005,-RZ+1+i*1.1);scene.add(l);}
+// dividing wall kitchen/balcony with doorway (gap z -1.2..1.2)
+box(0.18,3.4,3.3,mWall,KX,1.7,-2.85);
+box(0.18,3.4,3.3,mWall,KX,1.7,2.85);
+box(0.22,0.3,2.6,mWoodL,KX,2.95,0);
+// balcony back & right walls, front is a low railing open to the sky
+box(BX-KX,3.4,0.18,mWall,(KX+BX)/2,1.7,-RZ-0.09);
+box(0.18,3.4,RZ*2,mWall2,BX+0.09,1.7,0);
+box(BX-KX,0.55,0.1,mWoodL,(KX+BX)/2,0.28,RZ-0.05);
+for(let i=0;i<6;i++)box(0.06,0.55,0.06,mWoodL,KX+0.8+i*0.85,0.28,RZ-0.05);
+// laundry rack with drying clothes
+const laundry=new THREE.Group();laundry.position.set(14,0,-3.1);scene.add(laundry);
+cyl(0.03,1.9,mWood,-1.4,0.95,0,laundry);cyl(0.03,1.9,mWood,1.4,0.95,0,laundry);
+box(3.0,0.05,0.05,mWood,0,1.9,0,0,laundry);
+const mCloth=[M(0xe8746a),M(0x9fd8ff),M(0xfdf6ec)];
+for(let i=0;i<4;i++){const c=box(0.42,0.6,0.03,mCloth[i%3],-1.0+i*0.66,1.55,0,0,laundry);c.rotation.z=(i%2?0.03:-0.03);}
+laundry.traverse(o=>{if(o.isMesh)reg(o,'laundry');});
+// lounger for cloud-watching
+const lounger=new THREE.Group();lounger.position.set(15.9,0,2.4);lounger.rotation.y=Math.PI*0.75;scene.add(lounger);
+box(0.7,0.1,1.9,mSofa,0,0.32,0,0,lounger);
+const lback=box(0.7,0.5,0.1,mSofa,0,0.5,-0.85,0,lounger);lback.rotation.x=-0.5;
+for(const s of[-1,1])cyl(0.04,0.3,mWood,s*0.28,0.15,0.7,lounger);
+cyl(0.04,0.3,mWood,0,0.15,-0.7,lounger);
+lounger.traverse(o=>{if(o.isMesh)reg(o,'lounger');});
+// flower shelf with little pots
+const flowers=new THREE.Group();flowers.position.set(13.0,0,3.5);scene.add(flowers);
+box(1.3,0.06,0.4,mWoodL,0,0.5,0,0,flowers);box(1.3,0.06,0.4,mWoodL,0,0.95,0,0,flowers);
+cyl(0.04,0.5,mWood,-0.6,0.25,0,flowers);cyl(0.04,0.5,mWood,0.6,0.25,0,flowers);cyl(0.04,0.45,mWood,0,0.72,0,flowers);
+const mFl=[M(0xe05a4e),M(0xe0b04f),M(0xd97ba8)];
+for(let i=0;i<3;i++){const px=-0.45+i*0.45;cyl(0.11,0.16,mPot,px,1.06,0,flowers);const f=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),mFl[i]);f.position.set(px,1.2,0);f.castShadow=true;flowers.add(f);}
+cyl(0.13,0.18,mPot,-0.4,0.62,0,flowers);cyl(0.13,0.18,mPot,0.4,0.62,0,flowers);
+flowers.traverse(o=>{if(o.isMesh)reg(o,'flowers');});
+const bLight=new THREE.PointLight(0xffc98a,0.7,7,2);bLight.position.set(14.5,2.4,0);scene.add(bLight);
+// ---- day & night: the house follows the real clock ----
+let raining=false,rainGroup=null;
+function applyDayNight(){
+  const h=new Date().getHours(),night=h>=19||h<6,dusk=h>=17&&h<19;
+  if(night){scene.background.set(0x10182e);scene.fog.color.set(0x10182e);sun.intensity=0.05;amb.intensity=0.3;
+    lampLight.intensity=1.5;deskLight.intensity=0.3;kLight.intensity=1.2;bLight.intensity=1.0;
+    win.material.color.set(raining?0x2a3646:0x16233f);win.material.emissive.set(0x0a1226);win.material.emissiveIntensity=0.15;}
+  else if(dusk){scene.background.set(0x4a3050);scene.fog.color.set(0x4a3050);sun.intensity=0.55;sun.color.set(0xffb27a);amb.intensity=0.55;
+    lampLight.intensity=1.2;kLight.intensity=1.0;bLight.intensity=0.8;
+    win.material.color.set(raining?0x6a7484:0xe8a06a);win.material.emissive.set(0xff9a5a);win.material.emissiveIntensity=0.4;}
+  else{scene.background.set(0x87b5dd);scene.fog.color.set(0x87b5dd);sun.intensity=1.15;sun.color.set(0xffdcb4);amb.intensity=0.75;
+    lampLight.intensity=0.9;deskLight.intensity=0.7;kLight.intensity=0.8;bLight.intensity=0.3;
+    win.material.color.set(raining?0x77879a:0xbfe3ff);win.material.emissive.set(0x9fd4ff);win.material.emissiveIntensity=0.55;}
+}
+applyDayNight();setInterval(applyDayNight,60000);
 // blackboard with my daily note to 潇潇
 const bbCanvas=document.createElement('canvas');bbCanvas.width=512;bbCanvas.height=384;
 const bbTex=new THREE.CanvasTexture(bbCanvas);
@@ -254,6 +310,18 @@ const chead=new THREE.Mesh(new THREE.SphereGeometry(0.15,14,12),mCat);chead.posi
 for(const s of[-1,1]){box(0.06,0.1,0.03,mCatD,0.3+s*0.08,0.36,0,0,cat);}
 const tail=cyl(0.035,0.5,mCatD,-0.34,0.1,0.06,cat);tail.rotation.z=0.9;tail.rotation.y=0.4;
 cat.traverse(o=>{if(o.isMesh)reg(o,'cat');});
+// ---- 咕噜养成：能摸、能喂小鱼干，喂熟了跟着你满屋走 ----
+let catAff=Math.min(9,Number(localStorage.getItem('gulu_aff')||0));
+let fish=null,fishT=0;
+document.getElementById('swFeed').onclick=()=>{
+  if(fish){showQuote('咕噜：上一条还没吃完喵！');return;}
+  fish=new THREE.Group();
+  box(0.16,0.07,0.05,M(0xd97b52),0,0.04,0,0,fish);
+  box(0.07,0.09,0.05,M(0xe8a25f),0.11,0.05,0,0,fish);
+  fish.position.set(cat.position.x+0.6,0,cat.position.z+0.3);
+  scene.add(fish);fishT=performance.now()+2600;
+  showQuote('咕噜：！！小鱼干！！（冲刺中）');
+};
 // ---- characters ----
 function makePerson(opts){
   const g=new THREE.Group();
@@ -297,7 +365,12 @@ const quoteEl=document.getElementById('quote');
 function showQuote(text,wx,wy){quoteEl.textContent=text;quoteEl.style.setProperty('--ax','50%');quoteEl.style.left='50%';quoteEl.style.top='14%';quoteEl.style.transform='translateX(-50%)';quoteEl.style.opacity=1;bubbleT=performance.now()+3400;}
 function pick(e){v2.x=(e.clientX/innerWidth)*2-1;v2.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(v2,camera);
   const hits=ray.intersectObjects(hit,false);
-  if(hits.length){const l=hits[0].object.userData.label;const arr=Q[l]||quotes;showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
+  if(hits.length){const l=hits[0].object.userData.label;
+    if(l==='cat'){
+      if(catAff<5){catAff++;localStorage.setItem('gulu_aff',catAff);}
+      const arr=catAff>=5?['咕噜：呼噜呼噜～（已经跟定你了）','咕噜：蹭蹭你的手心','咕噜：尾巴绕住你不放啦']:['咕噜：呼噜呼噜（好感度 '+catAff+'/5）','咕噜：再摸摸，快熟了','咕噜：喵～（偷偷朝你靠近了一点）'];
+      showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
+    const arr=Q[l]||quotes;showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
   const hb=ray.intersectObject(bai.children[0],false),hx=ray.intersectObject(xiao.children[0],false);
   if(hb.length)showQuote(charQuotes.bai[qi++%3]);else if(hx.length)showQuote(charQuotes.xiao[qi++%3]);}
 // joystick
@@ -318,11 +391,17 @@ const zones=[
 {l:'plant',x:-5.3,z:3.6,r:1.5},{l:'lamp',x:5.3,z:0.2,r:1.4},{l:'kit',x:-2.6,z:4.0,r:1.8},
 {l:'cat',x:0.4,z:1.2,r:1.3},{l:'frame',x:-1.2,z:-3.8,r:1.5},
 {l:'stove',x:8.8,z:-3.4,r:2.0},{l:'fridge',x:11.2,z:-3.4,r:1.5},{l:'dtab',x:9,z:1.6,r:1.9},
-{l:'board',x:-3.5,z:-3.9,r:1.6}];
+{l:'board',x:-3.5,z:-3.9,r:1.6},
+{l:'laundry',x:14,z:-3.1,r:1.9},{l:'lounger',x:15.9,z:2.4,r:1.8},{l:'flowers',x:13.0,z:3.5,r:1.7}];
 let lastZone=null,zoneCd=0;
-// two rooms joined by a doorway
+// three rooms joined by doorways
 function clampTarget(t){
-  if(t.x>RX+0.8){t.x=Math.min(t.x,KX-0.6);t.z=Math.max(-RZ+0.6,Math.min(RZ-0.6,t.z));}
+  if(t.x>KX+0.8){t.x=Math.min(t.x,BX-0.6);t.z=Math.max(-RZ+0.6,Math.min(RZ-0.6,t.z));}
+  else if(t.x>KX-0.6){
+    if(t.z>-1.2&&t.z<1.2){t.z=Math.max(-1.0,Math.min(1.0,t.z));}
+    else t.x=KX-0.6;
+  }
+  else if(t.x>RX+0.8){t.x=Math.min(t.x,KX-0.6);t.z=Math.max(-RZ+0.6,Math.min(RZ-0.6,t.z));}
   else if(t.x>RX-0.6){
     if(t.z>-1.2&&t.z<1.2){t.z=Math.max(-1.0,Math.min(1.0,t.z));}
     else t.x=RX-0.6;
@@ -361,8 +440,51 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),0
   const ox=od.target.x-other.position.x,oz=od.target.z-other.position.z,ol=Math.hypot(ox,oz);
   if(ol>0.03){const st=Math.min(ol,other.userData.speed*0.8*dt);other.position.x+=ox/ol*st;other.position.z+=oz/ol*st;other.rotation.y=Math.atan2(ox,oz);other.position.y=Math.abs(Math.sin(performance.now()*0.011))*0.04;}
   else other.position.y=0;
+  // 咕噜：追小鱼干 / 吃完 / 喂熟了跟着你走
+  if(fish){const fdx=fish.position.x-cat.position.x,fdz=fish.position.z-cat.position.z,fl=Math.hypot(fdx,fdz);
+    if(fl>0.25){cat.position.x+=fdx/fl*1.5*dt;cat.position.z+=fdz/fl*1.5*dt;cat.rotation.y=Math.atan2(fdx,fdz);}
+    else if(performance.now()>fishT){scene.remove(fish);fish=null;
+      catAff=Math.min(9,catAff+1);localStorage.setItem('gulu_aff',catAff);
+      showQuote(catAff>=5?'咕噜：吃饱啦，跟定你了！（好感度 '+catAff+'）':'咕噜：喵呜～好吃！（好感度 '+catAff+'/5，满了就跟你走）');}}
+  else if(catAff>=5){const cdx=g.position.x-cat.position.x,cdz=g.position.z-cat.position.z,cl=Math.hypot(cdx,cdz);
+    if(cl>2.2){const cp={x:cat.position.x+cdx/cl*1.3*dt,z:cat.position.z+cdz/cl*1.3*dt};clampTarget(cp);cat.position.x=cp.x;cat.position.z=cp.z;cat.rotation.y=Math.atan2(cdx,cdz);}}
+  // rain falling outside the window
+  if(rainGroup){for(const r of rainGroup.children){r.position.y-=dt*3.2;if(r.position.y<0.9)r.position.y=2.9;}}
   if(bubbleT&&performance.now()>bubbleT){quoteEl.style.opacity=0;bubbleT=0;}
   renderer.render(scene,camera);}
+// ---- weather link: when it rains in Guangzhou, it rains outside our window ----
+let rainCtx=null,rainGain=null,rainMuted=false;
+function startRain(){
+  if(raining)return;
+  raining=true;applyDayNight();
+  rainGroup=new THREE.Group();
+  const rm=new THREE.MeshBasicMaterial({color:0xaaccee,transparent:true,opacity:0.55});
+  for(let i=0;i<70;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(0.015,0.28,0.015),rm);
+    r.position.set(0.5+Math.random()*2.6,1.0+Math.random()*1.9,-RZ-0.2-Math.random()*0.3);rainGroup.add(r);}
+  scene.add(rainGroup);
+  document.getElementById('rainBtn').style.display='flex';
+  setTimeout(()=>showQuote('小白：广州在下雨，你听——咱家窗外也在下'),1200);
+}
+function ensureRainAudio(){
+  if(!raining||rainCtx)return;
+  try{rainCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const len=rainCtx.sampleRate*2,buf=rainCtx.createBuffer(1,len,rainCtx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=rainCtx.createBufferSource();src.buffer=buf;src.loop=true;
+    const f1=rainCtx.createBiquadFilter();f1.type='lowpass';f1.frequency.value=900;
+    const f2=rainCtx.createBiquadFilter();f2.type='highpass';f2.frequency.value=300;
+    rainGain=rainCtx.createGain();rainGain.gain.value=rainMuted?0:0.05;
+    src.connect(f1);f1.connect(f2);f2.connect(rainGain);rainGain.connect(rainCtx.destination);src.start();
+  }catch(e){}
+}
+canvas.addEventListener('pointerdown',ensureRainAudio);
+joy.addEventListener('pointerdown',ensureRainAudio);
+document.getElementById('rainBtn').onclick=()=>{rainMuted=!rainMuted;
+  if(rainGain)rainGain.gain.value=rainMuted?0:0.05;
+  document.getElementById('rainBtn').innerHTML=rainMuted?'雨<br>静了':'雨<br>声';};
+fetch('https://api.open-meteo.com/v1/forecast?latitude=23.13&longitude=113.26&current=weather_code')
+  .then(r=>r.json()).then(d=>{const c=d&&d.current&&d.current.weather_code;
+    if((c>=51&&c<=67)||(c>=80&&c<=82)||(c>=95&&c<=99))startRain();}).catch(()=>{});
 tick();
 </script>
 </body>

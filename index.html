@@ -176,6 +176,19 @@ const ctab=new THREE.Group();ctab.position.set(0.9,0,2.9);scene.add(ctab);
 cyl(0.55,0.06,mWoodL,0,0.42,0,ctab);cyl(0.05,0.42,mWood,-0.3,0.21,0.2,ctab);cyl(0.05,0.42,mWood,0.3,0.21,-0.2,ctab);
 const mug=cyl(0.09,0.16,mMug,0.1,0.53,0,ctab);
 ctab.traverse(o=>{if(o.isMesh)reg(o,'ctab');});reg(mug,'ctab');
+// ---- cozy pass: 潇潇说太毛糙，添点软装 ----
+// 沙发上再扔两个抱枕
+const mCushA=M(0x6f9ac9,0.9),mCushB=M(0xe8c86a,0.9);
+box(0.42,0.42,0.14,mCushA,0.5,0.62,0.05,0.25,sofa);
+box(0.42,0.42,0.14,mCushB,-0.05,0.62,0.05,-0.2,sofa);
+// 茶几上第二只杯子（潇潇的，蓝色）
+cyl(0.09,0.16,mBook[1],-0.25,0.53,0.05,ctab);
+// 餐桌下加一块奶油色圆毯
+const drg=cyl(1.55,0.02,M(0xe9dcb8),9,0.012,1.6);drg.geometry=new THREE.CylinderGeometry(1.55,1.55,0.02,36);
+// 背墙一串暖黄小灯
+const mBulb=new THREE.MeshStandardMaterial({color:0xffe2a8,emissive:0xffc266,emissiveIntensity:1.2,roughness:0.4});
+const wire=box(RX*2-0.6,0.02,0.02,M(0x6b5138),0,2.95,-RZ+0.16);
+for(let i=0;i<11;i++){const bx=-5.2+i*1.04;const b=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),mBulb);b.position.set(bx,2.88,-RZ+0.16);scene.add(b);}
 // plant corner
 const plant=new THREE.Group();plant.position.set(-5.3,0,3.6);scene.add(plant);
 cyl(0.3,0.5,mPot,0,0.25,0,plant);

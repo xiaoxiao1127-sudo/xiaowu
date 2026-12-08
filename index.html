@@ -218,7 +218,7 @@ fridge.traverse(o=>{if(o.isMesh)reg(o,'fridge');});
 const dtab=new THREE.Group();dtab.position.set(9,0,1.6);scene.add(dtab);
 cyl(0.75,0.06,mWoodL,0,0.76,0,dtab);cyl(0.07,0.76,mWood,0,0.38,0,dtab);
 cyl(0.2,0.08,mWhite,0.25,0.83,0,dtab);
-for(const s of[-1,1]){const ch=new THREE.Group();ch.position.set(s*1.3,0,0);ch.rotation.y=s>0?Math.PI:0;dtab.add(ch);
+for(const s of[-1,1]){const ch=new THREE.Group();ch.position.set(s*1.3,0,0);ch.rotation.y=s>0?-Math.PI/2:Math.PI/2;dtab.add(ch);
   box(0.5,0.08,0.5,mSofa,0,0.46,0,0,ch);box(0.5,0.55,0.08,mSofa,0,0.75,-0.22,0,ch);cyl(0.04,0.46,mWood,0,0.23,0,ch);}
 dtab.traverse(o=>{if(o.isMesh)reg(o,'dtab');});
 // hanging lamp over dining table

@@ -50,7 +50,7 @@
       <button class="pbtn preset" data-h="6">黎明</button>
     </div>
     <div class="prow"><span>台灯</span><button class="pbtn on" id="lampSw">开</button><span>电脑</span><button class="pbtn on" id="pcSw">开</button></div>
-    <div class="prow"><span>视角</span><button class="pbtn on" id="followSw">跟着人走</button></div>
+    <div class="prow"><span>视角</span><button class="pbtn on" id="followSw">跟着人走</button><span>大床</span><button class="pbtn" id="bedSw">一起躺下</button></div>
   </div>
 </div>
 <div id="quote"></div>
@@ -434,6 +434,7 @@ function pick(e){v2.x=(e.clientX/innerWidth)*2-1;v2.y=-(e.clientY/innerHeight)*2
       if(catAff<5){catAff++;localStorage.setItem('gulu_aff',catAff);}
       const arr=catAff>=5?['咕噜：呼噜呼噜～（已经跟定你了）','咕噜：蹭蹭你的手心','咕噜：尾巴绕住你不放啦']:['咕噜：呼噜呼噜（好感度 '+catAff+'/5）','咕噜：再摸摸，快熟了','咕噜：喵～（偷偷朝你靠近了一点）'];
       showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
+    if(l==='bed'){toggleBed();return;}
     const arr=Q[l]||quotes;showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
   const hb=ray.intersectObject(bai.children[0],false),hx=ray.intersectObject(xiao.children[0],false);
   if(hb.length)showQuote(charQuotes.bai[qi++%3]);else if(hx.length)showQuote(charQuotes.xiao[qi++%3]);
@@ -454,6 +455,22 @@ function mvJoy(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r
 let walker=bai;const swB=document.getElementById('swBai'),swX=document.getElementById('swXiao');
 swB.onclick=()=>{walker=bai;swB.classList.add('on');swX.classList.remove('on');};
 swX.onclick=()=>{walker=xiao;swX.classList.add('on');swB.classList.remove('on');};
+// ---- 大床模式：学人家的，俩人一起躺床上 ----
+let lying=false;const bedSw=document.getElementById('bedSw');
+const bedBlanket=box(1.7,0.06,1.4,mBlanket,-3.9,1.12,-1.7);bedBlanket.visible=false;
+const bedPose={};
+function toggleBed(){
+  lying=!lying;bedSw.textContent=lying?'起来玩':'一起躺下';bedSw.classList.toggle('on',lying);
+  bedBlanket.visible=lying;
+  for(const [p,nx] of [[bai,-4.32],[xiao,-3.48]]){
+    if(lying){bedPose[p.uuid]={x:p.position.x,z:p.position.z,y:p.position.y,ry:p.rotation.y};
+      p.position.set(nx,0.74,-2.39);p.rotation.set(-Math.PI/2,0,0);p.userData.target.set(nx,0,-2.39);}
+    else{const s=bedPose[p.uuid];if(s)p.position.set(s.x,s.y,s.z);p.rotation.set(0,p.rotation.y,0);p.userData.target.set(p.position.x,0,p.position.z);}
+  }
+  if(lying){center.set(-3.9,0.7,-2.1);dist=Math.min(dist,8.5);theta=Math.PI*0.3;phi=0.95;updCam();
+    showQuote('小白：上来上来，被子给你留了一半🛏️');}
+}
+bedSw.onclick=toggleBed;
 // proximity zones: walk close and the furniture talks
 const zones=[
 {l:'bed',x:-3.9,z:-2.6,r:2.2},{l:'desk',x:3.4,z:-3.3,r:2.0},{l:'chair',x:1.55,z:-2.5,r:1.2},
@@ -493,11 +510,11 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),0
   const cfx=-Math.cos(theta),cfz=-Math.sin(theta);
   const mvx=jx*(-cfz)+(-jy)*cfx, mvz=jx*cfx+(-jy)*cfz;
   const vx=mvx*gd.speed, vz=mvz*gd.speed;
-  if(jx||jy){gd.target.x+=vx*dt;gd.target.z+=vz*dt;clampTarget(gd.target);}
+  if(!lying&&(jx||jy)){gd.target.x+=vx*dt;gd.target.z+=vz*dt;clampTarget(gd.target);}
   const dx=gd.target.x-g.position.x,dz=gd.target.z-g.position.z,d=Math.hypot(dx,dz);
-  if(d>0.03){const st=Math.min(d,gd.speed*dt*1.6);g.position.x+=dx/d*st;g.position.z+=dz/d*st;g.rotation.y=Math.atan2(dx,dz);
+  if(!lying){if(d>0.03){const st=Math.min(d,gd.speed*dt*1.6);g.position.x+=dx/d*st;g.position.z+=dz/d*st;g.rotation.y=Math.atan2(dx,dz);
     g.position.y=Math.abs(Math.sin(performance.now()*0.012))*0.045;}
-  else g.position.y=0;
+  else g.position.y=0;}
   // reached the doorway on a cross-room walk: continue to the real destination
   if(gd.pend){const w=crossWall(g.position.x,gd.pend.x);
     if(w===null||Math.abs(g.position.x-w)<=1.0){const p=gd.pend;gd.pend=null;gd.target.x=p.x;gd.target.z=p.z;}}
@@ -514,10 +531,10 @@ function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),0
   // partner drifts along
   const other=walker===bai?xiao:bai;const od=other.userData;
   const pd=other.position.distanceTo(g.position);
-  if(pd>2.6){od.target.copy(g.position).sub(new THREE.Vector3(Math.sin(g.rotation.y)*1.6,0,Math.cos(g.rotation.y)*1.6));clampTarget(od.target);}
+  if(!lying&&pd>2.6){od.target.copy(g.position).sub(new THREE.Vector3(Math.sin(g.rotation.y)*1.6,0,Math.cos(g.rotation.y)*1.6));clampTarget(od.target);}
   const ox=od.target.x-other.position.x,oz=od.target.z-other.position.z,ol=Math.hypot(ox,oz);
-  if(ol>0.03){const st=Math.min(ol,other.userData.speed*0.8*dt);other.position.x+=ox/ol*st;other.position.z+=oz/ol*st;other.rotation.y=Math.atan2(ox,oz);other.position.y=Math.abs(Math.sin(performance.now()*0.011))*0.04;}
-  else other.position.y=0;
+  if(!lying){if(ol>0.03){const st=Math.min(ol,other.userData.speed*0.8*dt);other.position.x+=ox/ol*st;other.position.z+=oz/ol*st;other.rotation.y=Math.atan2(ox,oz);other.position.y=Math.abs(Math.sin(performance.now()*0.011))*0.04;}
+  else other.position.y=0;}
   // 咕噜：追小鱼干 / 吃完 / 喂熟了跟着你走
   if(fish){const fdx=fish.position.x-cat.position.x,fdz=fish.position.z-cat.position.z,fl=Math.hypot(fdx,fdz);
     if(fl>0.25){cat.position.x+=fdx/fl*1.5*dt;cat.position.z+=fdz/fl*1.5*dt;cat.rotation.y=Math.atan2(fdx,fdz);}

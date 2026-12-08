@@ -372,7 +372,13 @@ function pick(e){v2.x=(e.clientX/innerWidth)*2-1;v2.y=-(e.clientY/innerHeight)*2
       showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
     const arr=Q[l]||quotes;showQuote(arr[Math.floor(Math.random()*arr.length)]);return;}
   const hb=ray.intersectObject(bai.children[0],false),hx=ray.intersectObject(xiao.children[0],false);
-  if(hb.length)showQuote(charQuotes.bai[qi++%3]);else if(hx.length)showQuote(charQuotes.xiao[qi++%3]);}
+  if(hb.length)showQuote(charQuotes.bai[qi++%3]);else if(hx.length)showQuote(charQuotes.xiao[qi++%3]);
+  else{const gf=ray.intersectObjects([floor,kfloor,bfloor],false);
+    if(gf.length){const t={x:gf[0].point.x,z:gf[0].point.z};clampTarget(t);
+      const w=crossWall(walker.position.x,t.x),gd=walker.userData;
+      if(w!==null&&Math.abs(walker.position.x-w)>1.0){gd.pend={x:t.x,z:t.z};t.x=w+(walker.position.x<w?0.9:-0.9);t.z=0;}
+      else gd.pend=null;
+      gd.target.x=t.x;gd.target.z=t.z;}}}
 // joystick
 const joy=document.getElementById('joy'),knob=document.getElementById('joyKnob');
 let joyId=null,jx=0,jy=0;
@@ -394,6 +400,8 @@ const zones=[
 {l:'board',x:-3.5,z:-3.9,r:1.6},
 {l:'laundry',x:14,z:-3.1,r:1.9},{l:'lounger',x:15.9,z:2.4,r:1.8},{l:'flowers',x:13.0,z:3.5,r:1.7}];
 let lastZone=null,zoneCd=0;
+// tap the floor and walk there; route through doorways when crossing rooms
+function crossWall(ax,tx){for(const w of[RX,KX]){if((ax<w-0.6&&tx>w+0.6)||(ax>w+0.6&&tx<w-0.6))return w;}return null;}
 // three rooms joined by doorways
 function clampTarget(t){
   if(t.x>KX+0.8){t.x=Math.min(t.x,BX-0.6);t.z=Math.max(-RZ+0.6,Math.min(RZ-0.6,t.z));}
@@ -417,12 +425,18 @@ let hugNext=true,hugCd=0;
 const clock=new THREE.Clock();
 function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),0.05);
   const g=walker,gd=g.userData;
-  const vx=jx*gd.speed, vz=jy*gd.speed;
+  // joystick moves relative to where the camera is looking
+  const cfx=-Math.cos(theta),cfz=-Math.sin(theta);
+  const mvx=jx*(-cfz)+(-jy)*cfx, mvz=jx*cfx+(-jy)*cfz;
+  const vx=mvx*gd.speed, vz=mvz*gd.speed;
   if(jx||jy){gd.target.x+=vx*dt;gd.target.z+=vz*dt;clampTarget(gd.target);}
   const dx=gd.target.x-g.position.x,dz=gd.target.z-g.position.z,d=Math.hypot(dx,dz);
   if(d>0.03){const st=Math.min(d,gd.speed*dt*1.6);g.position.x+=dx/d*st;g.position.z+=dz/d*st;g.rotation.y=Math.atan2(dx,dz);
     g.position.y=Math.abs(Math.sin(performance.now()*0.012))*0.045;}
   else g.position.y=0;
+  // reached the doorway on a cross-room walk: continue to the real destination
+  if(gd.pend){const w=crossWall(g.position.x,gd.pend.x);
+    if(w===null||Math.abs(g.position.x-w)<=1.0){const p=gd.pend;gd.pend=null;gd.target.x=p.x;gd.target.z=p.z;}}
   // proximity talk
   let zl=null;
   for(const zn of zones){const ddx=g.position.x-zn.x,ddz=g.position.z-zn.z;if(ddx*ddx+ddz*ddz<zn.r*zn.r){zl=zn.l;break;}}
